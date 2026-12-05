@@ -6,20 +6,25 @@ import com.blakebr0.extendedcrafting.ExtendedCrafting;
 import com.blakebr0.extendedcrafting.api.crafting.ICompressorRecipe;
 import com.blakebr0.extendedcrafting.init.ModBlocks;
 import com.blakebr0.extendedcrafting.lib.ModTooltips;
+import com.mojang.blaze3d.systems.RenderSystem;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
+import mezz.jei.api.ingredients.IIngredientRenderer;
+import mezz.jei.api.ingredients.rendering.BatchRenderElement;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
@@ -77,6 +82,32 @@ public class CompressorCraftingCategory implements IRecipeCategory<ICompressorRe
 		return List.of();
 	}
 
+	/**
+	 * Renders the input stack without JEI's stack count overlay. The count is
+	 * kept on the stacks themselves (for the AE2 pattern transfer), it is just
+	 * not displayed.
+	 */
+	private static final class CountlessItemRenderer implements IIngredientRenderer<ItemStack> {
+		@Override
+		public void render(GuiGraphics gfx, @NotNull ItemStack stack) {
+			RenderSystem.enableDepthTest();
+			gfx.renderItem(stack, 0, 0);
+			RenderSystem.disableBlend();
+		}
+
+		@SuppressWarnings("removal")
+		@Override
+		public @NotNull List<Component> getTooltip(ItemStack stack, @NotNull TooltipFlag flag) {
+			return stack.getTooltipLines(null, flag);
+		}
+
+		@Override
+		public void renderBatch(@NotNull GuiGraphics gfx, List<BatchRenderElement<ItemStack>> elements) {
+			for (var element : elements)
+				render(gfx, element.ingredient(), element.x(), element.y());
+		}
+	}
+
 	@Override
 	public void setRecipe(IRecipeLayoutBuilder builder, ICompressorRecipe recipe, @NotNull IFocusGroup focuses) {
 		var level = Minecraft.getInstance().level;
@@ -88,11 +119,17 @@ public class CompressorCraftingCategory implements IRecipeCategory<ICompressorRe
 		var output = recipe.getResultItem(level.registryAccess());
 
 		var inputStacks = Arrays.stream(inputs.get(0).getItems())
-				.map(stack -> stack.copyWithCount(recipe.getInputCount()))
+				.map(stack -> {
+					var copy = stack.copy();
+					copy.setCount(recipe.getInputCount());
+					return copy;
+				})
 				.collect(Collectors.toList());
 
-		builder.addSlot(RecipeIngredientRole.INPUT, 58, 31).addItemStacks(inputStacks);
-		builder.addSlot(RecipeIngredientRole.INPUT, 31, 31).addIngredients(catalyst);
+		builder.addSlot(RecipeIngredientRole.INPUT, 58, 31)
+				.setCustomRenderer(VanillaTypes.ITEM_STACK, new CountlessItemRenderer())
+				.addItemStacks(inputStacks);
+		builder.addSlot(RecipeIngredientRole.CATALYST, 31, 31).addIngredients(catalyst);
 		builder.addSlot(RecipeIngredientRole.OUTPUT, 128, 31).addItemStack(output);
 	}
 }
