@@ -20,10 +20,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.NotNull;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class CompressorCraftingCategory implements IRecipeCategory<ICompressorRecipe> {
+	@SuppressWarnings("removal")
 	private static final ResourceLocation TEXTURE = new ResourceLocation(ExtendedCrafting.MOD_ID, "textures/jei/compressor.png");
 	public static final RecipeType<ICompressorRecipe> RECIPE_TYPE = RecipeType.create(ExtendedCrafting.MOD_ID, "compressor", ICompressorRecipe.class);
 
@@ -36,15 +40,16 @@ public class CompressorCraftingCategory implements IRecipeCategory<ICompressorRe
 	}
 
 	@Override
-	public RecipeType<ICompressorRecipe> getRecipeType() {
+	public @NotNull RecipeType<ICompressorRecipe> getRecipeType() {
 		return RECIPE_TYPE;
 	}
 
 	@Override
-	public Component getTitle() {
+	public @NotNull Component getTitle() {
 		return Localizable.of("jei.category.extendedcrafting.compressor").build();
 	}
 
+	@SuppressWarnings("removal")
 	@Override
 	public IDrawable getBackground() {
 		return this.background;
@@ -55,8 +60,9 @@ public class CompressorCraftingCategory implements IRecipeCategory<ICompressorRe
 		return this.icon;
 	}
 
+	@SuppressWarnings("removal")
 	@Override
-	public List<Component> getTooltipStrings(ICompressorRecipe recipe, IRecipeSlotsView slots, double mouseX, double mouseY) {
+	public @NotNull List<Component> getTooltipStrings(@NotNull ICompressorRecipe recipe, @NotNull IRecipeSlotsView slots, double mouseX, double mouseY) {
 		if (mouseX > 1 && mouseX < 14 && mouseY > 1 && mouseY < 78) {
 			return List.of(
 					Formatting.energy(recipe.getPowerCost()),
@@ -72,7 +78,7 @@ public class CompressorCraftingCategory implements IRecipeCategory<ICompressorRe
 	}
 
 	@Override
-	public void setRecipe(IRecipeLayoutBuilder builder, ICompressorRecipe recipe, IFocusGroup focuses) {
+	public void setRecipe(IRecipeLayoutBuilder builder, ICompressorRecipe recipe, @NotNull IFocusGroup focuses) {
 		var level = Minecraft.getInstance().level;
 
 		assert level != null;
@@ -81,7 +87,11 @@ public class CompressorCraftingCategory implements IRecipeCategory<ICompressorRe
 		var catalyst = recipe.getCatalyst();
 		var output = recipe.getResultItem(level.registryAccess());
 
-		builder.addSlot(RecipeIngredientRole.INPUT, 58, 31).addIngredients(inputs.get(0));
+		var inputStacks = Arrays.stream(inputs.get(0).getItems())
+				.map(stack -> stack.copyWithCount(recipe.getInputCount()))
+				.collect(Collectors.toList());
+
+		builder.addSlot(RecipeIngredientRole.INPUT, 58, 31).addItemStacks(inputStacks);
 		builder.addSlot(RecipeIngredientRole.INPUT, 31, 31).addIngredients(catalyst);
 		builder.addSlot(RecipeIngredientRole.OUTPUT, 128, 31).addItemStack(output);
 	}

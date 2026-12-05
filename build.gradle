@@ -6,7 +6,7 @@ plugins {
     id 'org.spongepowered.mixin' version '0.7.+'
 }
 
-version = '1.20.1-6.1.9'
+version = '1.20.1-6.2.0'
 group = 'com.witherschat.extendedcrafting'
 
 base {
@@ -22,6 +22,7 @@ boolean isWorkspace = findProject(':Cucumber') != null
 repositories {
     maven { url 'https://maven.blakesmods.com' }
     maven { url 'https://maven.blamejared.com' }
+    maven { url 'https://modmaven.dev/' }
     maven {
         url 'https://cursemaven.com'
         content {
@@ -99,6 +100,8 @@ dependencies {
     implementation fg.deobf("curse.maven:jade-324717:${jade_version}")
     implementation fg.deobf("com.blamejared.crafttweaker:CraftTweaker-forge-${crafttweaker_version}")
 
+    runtimeOnly fg.deobf("appeng:appliedenergistics2-forge:${ae2_version}")
+    runtimeOnly fg.deobf("org.appliedenergistics:guideme:${guideme_version}")
     runtimeOnly fg.deobf("vazkii.patchouli:Patchouli:${patchouli_version}")
     runtimeOnly fg.deobf("mezz.jei:jei-${jei_mc_version}-forge:${jei_version}")
 
